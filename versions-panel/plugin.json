@@ -1,7 +1,7 @@
 {
   "id": "versions-panel",
   "name": "Version History",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Save, edit, and open named design snapshots with timestamps and notes in a native Versions panel.",
   "updates": {"github": "Rechooo/versions-history"},
   "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
@@ -145,6 +145,16 @@
             ]}},
             {"widget": {"split": {"vertical": true, "first": 3, "second": 4}}},
             {"widget": {"table": {
+              "bind": "/note_lines",
+              "row_id": "id",
+              "columns": [
+                {"key": "text", "label": "Note", "unit": null}
+              ],
+              "select": "none",
+              "on_select": null,
+              "on_edit": null
+            }}},
+            {"widget": {"table": {
               "bind": "/versions",
               "row_id": "id",
               "columns": [
@@ -154,16 +164,6 @@
               "select": "single",
               "on_select": "select-version",
               "on_edit": "open-version"
-            }}},
-            {"widget": {"table": {
-              "bind": "/note_lines",
-              "row_id": "id",
-              "columns": [
-                {"key": "text", "label": "Note", "unit": null}
-              ],
-              "select": "none",
-              "on_select": null,
-              "on_edit": null
             }}}
           ]
         }

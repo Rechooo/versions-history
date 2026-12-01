@@ -88,11 +88,9 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                     .and_then(|id| index.versions.iter().find(|v| !v.hidden && v.id == id));
                 let note_text = selected.map(|v| v.note.clone()).unwrap_or_default();
 
-                // Update ONLY /note_lines via set_data (NEVER clear_data!) so SolidCraft's
-                // table row selection stays intact for Open and Edit buttons.
-                let mut cells = Vec::with_capacity(MAX_NOTE_LINES * 2);
-                push_note_line_cells(&mut cells, selected, true);
-                ui::set_data(PANEL_ID, &cells)?;
+                // clear_data + set_data only replaces panel.data (never egui's table selection),
+                // and guarantees exact wrapped line count with zero trailing blank rows.
+                populate_panel(&index, row_id)?;
 
                 Ok(json!({
                     "row": row_id,
@@ -335,11 +333,15 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
                     second: 4,
                 }),
             },
-            Node {
-                widget: Widget::Table(versions_table),
-            },
+            // Note table MUST be drawn BEFORE Versions table so:
+            // 1. It stays pinned right under the toolbar even with 100+ versions.
+            // 2. In SolidCraft v0.52.0 (pre-#23397), the last Table drawn writes the panel's
+            //    active selection for Toolbar buttons (Open / Edit).
             Node {
                 widget: Widget::Table(note_table),
+            },
+            Node {
+                widget: Widget::Table(versions_table),
             },
         ];
         let panel = PanelSpec {
@@ -806,11 +808,7 @@ fn wrap_lines(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
-fn push_note_line_cells(
-    cells: &mut Vec<Datum>,
-    entry: Option<&VersionEntry>,
-    clear_trailing: bool,
-) {
+fn push_note_line_cells(cells: &mut Vec<Datum>, entry: Option<&VersionEntry>) {
     let note_lines: Vec<String> = match entry {
         Some(v) if !v.note.is_empty() => wrap_lines(&v.note, NOTE_WRAP_WIDTH),
         Some(_) => vec!["No note yet.".to_string()],
@@ -826,19 +824,6 @@ fn push_note_line_cells(
             path: format!("/note_lines/{i}/text"),
             value: Cell::Text(line.clone()),
         });
-    }
-
-    if clear_trailing {
-        for i in note_lines.len()..MAX_NOTE_LINES {
-            cells.push(Datum {
-                path: format!("/note_lines/{i}/id"),
-                value: Cell::None,
-            });
-            cells.push(Datum {
-                path: format!("/note_lines/{i}/text"),
-                value: Cell::None,
-            });
-        }
     }
 }
 
@@ -874,7 +859,7 @@ fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(),
         cells.push(cell("saved_at", &display_time));
     }
 
-    push_note_line_cells(&mut cells, selected_entry.or(latest_entry), false);
+    push_note_line_cells(&mut cells, selected_entry.or(latest_entry));
 
     ui::clear_data(PANEL_ID)?;
     ui::set_data(PANEL_ID, &cells)

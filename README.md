@@ -6,7 +6,7 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 
 - **Clean, native docked panel** (`Version History · Versions`) — docks on the left, right, or bottom using SolidCraft's own theme and controls, with a single uncluttered 3-button toolbar (`Save`, `Open`, `Edit`).
 - **Spacious 2-column version list** (`Version` | `Saved`) — plenty of room for full version names, with a subtle `•` indicator on versions that have a note.
-- **Pinned split-pane Note viewer** — sits in a draggable vertical split below the version list so it never gets pushed off-screen even with hundreds of versions, and word-wraps long notes cleanly with zero horizontal cutoff.
+- **Pinned split-pane Note viewer** — sits right under the toolbar above the scrolling version list so it never gets pushed off-screen even with hundreds of versions, and word-wraps long notes cleanly with zero horizontal cutoff.
 - **Auto-naming & optional notes** — click **Save** with an optional custom name and note, or leave Name blank to auto-name `<DesignName> v1`, `v2`, `v3`, … (`quick-save` is also available in the Plugins menu for 1-click saves).
 - **Safe read-only Open** — click **Open** (or double-click any version row) to open the snapshot read-only in a new tab, keeping your active design untouched and preventing accidental edits to historical snapshots.
 - **Edit & safe Remove** — click **Edit** to rename a version, edit its note, or check **Remove from list** to soft-hide it while keeping every `.sc` file safely on disk.
@@ -31,7 +31,7 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 | **Save** | Save a snapshot with an optional custom name and note (leave blank for `v1, v2, v3…`) |
 | **Open** | Open the selected version read-only in a new tab (or double-click any row) |
 | **Edit** | Rename, edit the full note, or soft-remove the selected version from the list |
-| **Click a row** | Displays that version's full wrapped note in the pinned bottom pane |
+| **Click a row** | Displays that version's full wrapped note in the pinned Note pane above the list |
 
 Additional commands in the **Plugins** menu: `quick-save`, `refresh`, `set-timezone`.
 
