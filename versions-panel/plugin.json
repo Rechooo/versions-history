@@ -1,7 +1,7 @@
 {
   "id": "versions-panel",
   "name": "Version History",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Save, edit, and open named design snapshots with timestamps and notes in a native Versions panel.",
   "updates": {"github": "Rechooo/versions-history"},
   "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
@@ -99,22 +99,13 @@
             "note": {
               "type": "string",
               "title": "Note",
-              "description": "Note for this snapshot."
-            }
-          }
-        }
-      },
-      {
-        "name": "remove-version",
-        "effect": "edit",
-        "input_schema": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": {
-            "id": {
-              "type": "string",
-              "title": "Version ID",
-              "description": "ID of the version to remove from the list (the .sc file stays on disk)."
+              "description": "Full note for this snapshot."
+            },
+            "remove": {
+              "type": "boolean",
+              "title": "Remove from list",
+              "description": "Hide this version from the panel (keeps the .sc file safely on disk).",
+              "default": false
             }
           }
         }
@@ -146,40 +137,33 @@
         "layout": {
           "root": 0,
           "nodes": [
-            {"widget": {"group": [1, 2, 3, 4]}},
+            {"widget": {"group": [1, 2]}},
             {"widget": {"toolbar": [
-              {"label": "Save…", "icon": null, "entry": "prompt-save"},
-              {"label": "Quick Save", "icon": null, "entry": "quick-save"},
-              {"label": "Open", "icon": null, "entry": "open-version"}
+              {"label": "Save", "icon": null, "entry": "prompt-save"},
+              {"label": "Open", "icon": null, "entry": "open-version"},
+              {"label": "Edit", "icon": null, "entry": "edit-version"}
             ]}},
-            {"widget": {"toolbar": [
-              {"label": "Edit", "icon": null, "entry": "edit-version"},
-              {"label": "Remove", "icon": null, "entry": "remove-version"},
-              {"label": "Refresh", "icon": null, "entry": "refresh"}
-            ]}},
+            {"widget": {"split": {"vertical": true, "first": 3, "second": 4}}},
             {"widget": {"table": {
               "bind": "/versions",
               "row_id": "id",
               "columns": [
                 {"key": "name", "label": "Version", "unit": null},
-                {"key": "saved_at", "label": "Saved", "unit": null},
-                {"key": "note", "label": "Note", "unit": null}
+                {"key": "saved_at", "label": "Saved", "unit": null}
               ],
               "select": "single",
               "on_select": "select-version",
               "on_edit": "open-version"
             }}},
-            {"widget": {"form": {
-              "bind": "/selected",
-              "fields": [
-                {
-                  "key": "note",
-                  "label": "Full Note",
-                  "kind": "text",
-                  "choices": [],
-                  "on_change": null
-                }
-              ]
+            {"widget": {"table": {
+              "bind": "/note_lines",
+              "row_id": "id",
+              "columns": [
+                {"key": "text", "label": "Note", "unit": null}
+              ],
+              "select": "none",
+              "on_select": null,
+              "on_edit": null
             }}}
           ]
         }

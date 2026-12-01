@@ -4,16 +4,17 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 
 ## Features
 
-- **Native docked panel** (`Version History · Versions`) — docks cleanly on the left, right, or bottom using SolidCraft's own theme and controls.
-- **Save… & 1-click Quick Save** — save a snapshot with an optional custom name and note, or hit **Quick Save** to instantly snapshot `<DesignName> v1`, `v2`, `v3`, …
-- **Compact Note preview + Full Note viewer** — keeps the versions table compact (notes truncate cleanly after 10 characters with `…`); click any version row to read its complete note right below the table.
-- **Read-only Open** — click **Open** (or double-click any row) to open a snapshot read-only in a new tab so historical versions can't be accidentally overwritten and your current tab stays untouched.
-- **Edit & non-destructive Remove** — rename or update notes on any version anytime; **Remove** soft-hides entries from the panel while keeping every `.sc` file and metadata record safely on disk.
+- **Clean, native docked panel** (`Version History · Versions`) — docks on the left, right, or bottom using SolidCraft's own theme and controls, with a single uncluttered 3-button toolbar (`Save`, `Open`, `Edit`).
+- **Spacious 2-column version list** (`Version` | `Saved`) — plenty of room for full version names, with a subtle `•` indicator on versions that have a note.
+- **Pinned split-pane Note viewer** — sits in a draggable vertical split below the version list so it never gets pushed off-screen even with hundreds of versions, and word-wraps long notes cleanly with zero horizontal cutoff.
+- **Auto-naming & optional notes** — click **Save** with an optional custom name and note, or leave Name blank to auto-name `<DesignName> v1`, `v2`, `v3`, … (`quick-save` is also available in the Plugins menu for 1-click saves).
+- **Safe read-only Open** — click **Open** (or double-click any version row) to open the snapshot read-only in a new tab, keeping your active design untouched and preventing accidental edits to historical snapshots.
+- **Edit & safe Remove** — click **Edit** to rename a version, edit its note, or check **Remove from list** to soft-hide it while keeping every `.sc` file safely on disk.
 - **Bulletproof storage**:
-  - Timestamped snapshot filenames (`<product>__v001__YYYYMMDD-HHMMSS.sc`) with overwrite protection so an older snapshot can never be clobbered.
-  - Per-folder product isolation so designs with the same filename in different project folders never collide.
+  - Timestamped snapshot filenames (`<product>__v001__YYYYMMDD-HHMMSS.sc`) with overwrite protection so older snapshots can never be clobbered.
+  - Per-folder product isolation so same-named designs in different project folders never collide.
   - Automatic `.bak` backup and corruption recovery for the version index.
-  - Zero vendor lock-in: every snapshot is a normal standalone `.sc` file you can open directly with **File › Open**.
+  - Zero lock-in: every snapshot is a normal standalone `.sc` file you can open directly with **File › Open**.
 - **Optional timezone offset** — SolidCraft's WASM sandbox only exposes UTC time, so an optional `set-timezone` command is available in the **Plugins** menu if you want local clock display (e.g. `1` for UTC+1, `-5` for UTC-5).
 
 ## Installation
@@ -25,14 +26,14 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 
 ## Panel Controls
 
-| Button | Action |
+| Control | Action |
 | --- | --- |
-| **Save…** | Save a snapshot with an optional custom name and note |
-| **Quick Save** | Instantly save `<DesignName> vN` with one click |
-| **Open** | Open the selected version read-only in a new tab (or double-click a row) |
-| **Edit** | Rename or edit the note on the selected version |
-| **Remove** | Hide the selected version from the panel (keeps the `.sc` file on disk) |
-| **Refresh** | Reload the version list for the active design |
+| **Save** | Save a snapshot with an optional custom name and note (leave blank for `v1, v2, v3…`) |
+| **Open** | Open the selected version read-only in a new tab (or double-click any row) |
+| **Edit** | Rename, edit the full note, or soft-remove the selected version from the list |
+| **Click a row** | Displays that version's full wrapped note in the pinned bottom pane |
+
+Additional commands in the **Plugins** menu: `quick-save`, `refresh`, `set-timezone`.
 
 ## Building from Source
 

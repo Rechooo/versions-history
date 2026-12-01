@@ -1,7 +1,8 @@
 {
-  "entry": "remove-version",
+  "entry": "update-version",
   "params": {
-    "row": "v1"
+    "id": "v1",
+    "remove": true
   },
   "grants": {
     "command_groups": ["file", "doc"],
@@ -17,7 +18,8 @@
       }
     },
     "files": [
-      "versions/untitled__versions.json"
+      "versions/untitled__versions.json",
+      "versions/untitled__versions.json.bak"
     ]
   }
 }

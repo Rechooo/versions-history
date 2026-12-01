@@ -2,8 +2,8 @@ wit_bindgen::generate!({ path: "wit", world: "panel-plugin" });
 
 use craft::plugin::types::{Datum, FieldFailure, PluginError, Value as Cell};
 use craft::plugin::ui::{
-    self, ButtonSpec, Column, Declarations, DockZone, Field, FieldKind, FormSpec, Layout, Node,
-    PanelSpec, SelectionMode, TableSpec, UiEvent, Widget,
+    self, ButtonSpec, Column, Declarations, DockZone, Layout, Node, PanelSpec, SelectionMode,
+    SplitSpec, TableSpec, UiEvent, Widget,
 };
 use craft::plugin::{clock, commands, files, forms, user_storage};
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,7 @@ const GRANT_NAME: &str = "versions";
 const TZ_OFFSET_KEY: &str = "tz_offset_minutes";
 const MAX_NAME_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 500;
-const TABLE_NOTE_PREVIEW_CHARS: usize = 10;
+const NOTE_WRAP_WIDTH: usize = 34;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct VersionEntry {
@@ -83,23 +83,16 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                     .as_str()
                     .or_else(|| params["id"].as_str())
                     .filter(|s| !s.trim().is_empty());
-                let note_text = row_id
-                    .and_then(|id| index.versions.iter().find(|v| !v.hidden && v.id == id))
-                    .map(|v| {
-                        if v.note.is_empty() {
-                            format!("{}: (no note)", v.name)
-                        } else {
-                            v.note.clone()
-                        }
-                    })
-                    .unwrap_or_else(|| "Select a version to view its full note.".to_string());
-                ui::set_data(
-                    PANEL_ID,
-                    &[Datum {
-                        path: "/selected/note".into(),
-                        value: Cell::Text(note_text.clone()),
-                    }],
-                )?;
+                let selected = row_id
+                    .and_then(|id| index.versions.iter().find(|v| !v.hidden && v.id == id));
+                let note_text = selected
+                    .map(|v| v.note.clone())
+                    .unwrap_or_default();
+
+                // Re-render panel data with the selected version's wrapped note lines
+                // so stale lines from a previous longer note are always cleared cleanly.
+                populate_panel(&index, row_id)?;
+
                 Ok(json!({
                     "row": row_id,
                     "note": note_text,
@@ -196,6 +189,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                         "id": found.id,
                         "name": found.name,
                         "note": found.note,
+                        "remove": false,
                     })
                     .to_string(),
                 )?;
@@ -213,11 +207,24 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                 let mut index = load_index(&product)?;
 
                 let id = selected_row_id(&params)?;
+                let remove = params["remove"].as_bool().unwrap_or(false);
                 let entry_mut = index
                     .versions
                     .iter_mut()
                     .find(|v| !v.hidden && v.id == id)
                     .ok_or_else(|| invalid("id", format!("Saved version `{id}` was not found.")))?;
+
+                if remove {
+                    // Soft-hide: never deletes the .sc file or destroys metadata.
+                    entry_mut.hidden = true;
+                    save_index(&index)?;
+                    populate_panel(&index, None)?;
+                    return Ok(json!({
+                        "removed": id,
+                        "count": visible_count(&index),
+                    })
+                    .to_string());
+                }
 
                 let clean_name = sanitize_single_line(
                     params["name"].as_str().unwrap_or(""),
@@ -244,34 +251,6 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                     "id": updated_id,
                     "name": updated_name,
                     "note": updated_note,
-                })
-                .to_string())
-            }
-            "remove-version" => {
-                if is_preview()? {
-                    return Ok(json!({"preview": true}).to_string());
-                }
-                let product = resolve_product()?;
-                let mut index = load_index(&product)?;
-
-                let row_id = selected_row_id(&params)?;
-                let entry_mut = index
-                    .versions
-                    .iter_mut()
-                    .find(|v| !v.hidden && v.id == row_id)
-                    .ok_or_else(|| {
-                        invalid("row", format!("Saved version `{row_id}` was not found."))
-                    })?;
-
-                // Soft-hide: never deletes the .sc file or destroys metadata.
-                entry_mut.hidden = true;
-
-                save_index(&index)?;
-                populate_panel(&index, None)?;
-
-                Ok(json!({
-                    "removed": row_id,
-                    "count": visible_count(&index),
                 })
                 .to_string())
             }
@@ -318,51 +297,48 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
             label: label.into(),
             unit: None,
         };
-        let table = TableSpec {
+        let versions_table = TableSpec {
             bind: "/versions".into(),
             row_id: "id".into(),
             columns: vec![
                 column("name", "Version"),
                 column("saved_at", "Saved"),
-                column("note", "Note"),
             ],
             select: SelectionMode::Single,
             on_select: Some("select-version".into()),
             on_edit: Some("open-version".into()),
         };
-        let detail_form = FormSpec {
-            bind: "/selected".into(),
-            fields: vec![Field {
-                key: "note".into(),
-                label: "Full Note".into(),
-                kind: FieldKind::Text,
-                choices: vec![],
-                on_change: None,
-            }],
+        let note_table = TableSpec {
+            bind: "/note_lines".into(),
+            row_id: "id".into(),
+            columns: vec![column("text", "Note")],
+            select: SelectionMode::None,
+            on_select: None,
+            on_edit: None,
         };
         let nodes = vec![
             Node {
-                widget: Widget::Group(vec![1, 2, 3, 4]),
+                widget: Widget::Group(vec![1, 2]),
             },
             Node {
                 widget: Widget::Toolbar(vec![
-                    button("Save…", "prompt-save"),
-                    button("Quick Save", "quick-save"),
+                    button("Save", "prompt-save"),
                     button("Open", "open-version"),
-                ]),
-            },
-            Node {
-                widget: Widget::Toolbar(vec![
                     button("Edit", "edit-version"),
-                    button("Remove", "remove-version"),
-                    button("Refresh", "refresh"),
                 ]),
             },
             Node {
-                widget: Widget::Table(table),
+                widget: Widget::Split(SplitSpec {
+                    vertical: true,
+                    first: 3,
+                    second: 4,
+                }),
             },
             Node {
-                widget: Widget::Form(detail_form),
+                widget: Widget::Table(versions_table),
+            },
+            Node {
+                widget: Widget::Table(note_table),
             },
         ];
         let panel = PanelSpec {
@@ -509,7 +485,6 @@ fn resolve_product() -> Result<ProductInfo, PluginError> {
         let stem = extract_stem(full_path);
 
         // Case 1: User opened one of our own snapshots (`<folder>__v001...sc`).
-        // The prefix before `__v` is already the exact product folder key!
         if let Some(snapshot_folder) = extract_snapshot_folder(&stem) {
             let display_name = peek_product_name(&snapshot_folder)
                 .unwrap_or_else(|| snapshot_folder.clone());
@@ -531,15 +506,13 @@ fn resolve_product() -> Result<ProductInfo, PluginError> {
         let dir_hash = short_hash(&parent_dir_normalized(full_path));
         let scoped_slug = format!("{base_slug}-{dir_hash}");
 
-        // Prefer scoped_slug if it already has an index; otherwise preserve any existing
-        // legacy (v0.1/v0.2) base_slug index as long as it belongs to this same file path!
         let folder = if index_exists(&scoped_slug)? {
             scoped_slug
         } else if let Some(legacy) = try_read_index_file(&base_slug)? {
             match legacy.source_path.as_deref() {
                 None => base_slug,
                 Some(p) if normalize_path_for_compare(p) == norm_path => base_slug,
-                Some(_) => scoped_slug, // Same filename in a DIFFERENT folder -> isolated!
+                Some(_) => scoped_slug,
             }
         } else {
             scoped_slug
@@ -644,7 +617,6 @@ fn sanitize_folder_name(name: &str) -> String {
         if name.trim().is_empty() {
             "untitled".to_string()
         } else {
-            // Non-ASCII name: give it a stable hash instead of colliding into "untitled".
             format!("design-{}", short_hash(name.trim()))
         }
     } else {
@@ -739,7 +711,6 @@ fn load_index(product: &ProductInfo) -> Result<VersionIndex, PluginError> {
         Ok(bytes) => match parse_index_bytes(&bytes) {
             Ok(idx) => Ok(idx),
             Err(primary_err) => {
-                // Automatic recovery from .bak if primary versions.json was externally corrupted.
                 if let Ok(bak_bytes) = files::read_file(GRANT_NAME, &backup) {
                     if let Ok(idx) = parse_index_bytes(&bak_bytes) {
                         return Ok(idx);
@@ -752,7 +723,6 @@ fn load_index(product: &ProductInfo) -> Result<VersionIndex, PluginError> {
             }
         },
         Err(e) if is_not_found_error(&e) => {
-            // Also check backup in case primary was accidentally removed.
             if let Ok(bak_bytes) = files::read_file(GRANT_NAME, &backup) {
                 if let Ok(idx) = parse_index_bytes(&bak_bytes) {
                     return Ok(idx);
@@ -766,7 +736,6 @@ fn load_index(product: &ProductInfo) -> Result<VersionIndex, PluginError> {
                 versions: Vec::new(),
             })
         }
-        // Never silently reset the index on permission/limit/IO errors!
         Err(e) => Err(e),
     }
 }
@@ -774,26 +743,73 @@ fn load_index(product: &ProductInfo) -> Result<VersionIndex, PluginError> {
 fn save_index(index: &VersionIndex) -> Result<(), PluginError> {
     let bytes = serde_json::to_vec_pretty(index).map_err(|e| invalid("versions.json", e))?;
     files::write_file(GRANT_NAME, &index_path(&index.folder), &bytes)?;
-    // Keep a rolling backup copy so a corrupted primary file auto-recovers.
     files::write_file(GRANT_NAME, &backup_index_path(&index.folder), &bytes)?;
     Ok(())
 }
 
-fn truncate_preview(text: &str, max_chars: usize) -> String {
-    let mut iter = text.chars();
-    let head: String = iter.by_ref().take(max_chars).collect();
-    if iter.next().is_some() {
-        format!("{head}…")
-    } else {
-        head
+/// Word-wraps `text` into lines of at most `width` characters so long notes stay
+/// 100% readable inside narrow docked panels with zero horizontal cutoff.
+fn wrap_lines(text: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    let mut current_len = 0usize;
+
+    for word in text.split_whitespace() {
+        let word_len = word.chars().count();
+        if current_len == 0 {
+            if word_len <= width {
+                current.push_str(word);
+                current_len = word_len;
+            } else {
+                // Hard-break a single very long token.
+                let mut chunk = String::new();
+                for ch in word.chars() {
+                    chunk.push(ch);
+                    if chunk.chars().count() >= width {
+                        lines.push(std::mem::take(&mut chunk));
+                    }
+                }
+                if !chunk.is_empty() {
+                    current_len = chunk.chars().count();
+                    current = chunk;
+                }
+            }
+        } else if current_len + 1 + word_len <= width {
+            current.push(' ');
+            current.push_str(word);
+            current_len += 1 + word_len;
+        } else {
+            lines.push(std::mem::take(&mut current));
+            current_len = 0;
+            if word_len <= width {
+                current.push_str(word);
+                current_len = word_len;
+            } else {
+                let mut chunk = String::new();
+                for ch in word.chars() {
+                    chunk.push(ch);
+                    if chunk.chars().count() >= width {
+                        lines.push(std::mem::take(&mut chunk));
+                    }
+                }
+                if !chunk.is_empty() {
+                    current_len = chunk.chars().count();
+                    current = chunk;
+                }
+            }
+        }
     }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    lines
 }
 
 fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(), PluginError> {
     let tz_mins = read_tz_offset_minutes();
-    let mut cells = Vec::with_capacity(index.versions.len() * 4 + 1);
-    let mut selected_note: Option<String> = None;
-    let mut latest_note: Option<String> = None;
+    let mut cells = Vec::with_capacity(index.versions.len() * 3 + 12);
+    let mut selected_entry: Option<&VersionEntry> = None;
+    let mut latest_entry: Option<&VersionEntry> = None;
 
     for (row, v) in index.versions.iter().rev().filter(|v| !v.hidden).enumerate() {
         let display_time = if v.saved_at_unix_s > 0 {
@@ -801,35 +817,46 @@ fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(),
         } else {
             v.saved_at.clone()
         };
-        let note_preview = truncate_preview(&v.note, TABLE_NOTE_PREVIEW_CHARS);
-        let full_note = if v.note.is_empty() {
-            format!("{}: (no note)", v.name)
+        let display_name = if v.note.is_empty() {
+            v.name.clone()
         } else {
-            v.note.clone()
+            format!("{} •", v.name)
         };
         if row == 0 {
-            latest_note = Some(full_note.clone());
+            latest_entry = Some(v);
         }
         if selected_id == Some(v.id.as_str()) {
-            selected_note = Some(full_note);
+            selected_entry = Some(v);
         }
         let cell = |key: &str, text: &str| Datum {
             path: format!("/versions/{row}/{key}"),
             value: Cell::Text(text.to_string()),
         };
         cells.push(cell("id", &v.id));
-        cells.push(cell("name", &v.name));
+        cells.push(cell("name", &display_name));
         cells.push(cell("saved_at", &display_time));
-        cells.push(cell("note", &note_preview));
     }
 
-    let detail_text = selected_note
-        .or(latest_note)
-        .unwrap_or_else(|| "Select a version to view its full note.".to_string());
-    cells.push(Datum {
-        path: "/selected/note".into(),
-        value: Cell::Text(detail_text),
-    });
+    let note_lines: Vec<String> = match selected_entry.or(latest_entry) {
+        Some(v) if !v.note.is_empty() => {
+            let mut out = vec![format!("[{}]", v.name)];
+            out.extend(wrap_lines(&v.note, NOTE_WRAP_WIDTH));
+            out
+        }
+        Some(v) => vec![format!("[{}] No note — click Edit to add one.", v.name)],
+        None => vec!["Click Save to create v1.".to_string()],
+    };
+
+    for (i, line) in note_lines.iter().enumerate() {
+        cells.push(Datum {
+            path: format!("/note_lines/{i}/id"),
+            value: Cell::Text(format!("n{i}")),
+        });
+        cells.push(Datum {
+            path: format!("/note_lines/{i}/text"),
+            value: Cell::Text(line.clone()),
+        });
+    }
 
     ui::clear_data(PANEL_ID)?;
     ui::set_data(PANEL_ID, &cells)
