@@ -1,8 +1,8 @@
 {
   "id": "versions-panel",
-  "name": "Versions",
-  "version": "0.3.0",
-  "description": "Save, edit, and open named design snapshots with local timestamps and notes in a native Versions panel.",
+  "name": "Version History",
+  "version": "0.4.0",
+  "description": "Save, edit, and open named design snapshots with timestamps and notes in a native Versions panel.",
   "updates": {"github": "Rechooo/versions-history"},
   "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
   "runtime": {
@@ -25,6 +25,11 @@
       },
       {
         "name": "refresh",
+        "effect": "read",
+        "input_schema": {"type": "object", "additionalProperties": true, "properties": {}}
+      },
+      {
+        "name": "select-version",
         "effect": "read",
         "input_schema": {"type": "object", "additionalProperties": true, "properties": {}}
       },
@@ -115,12 +120,7 @@
         }
       },
       {
-        "name": "prompt-settings",
-        "effect": "read",
-        "input_schema": {"type": "object", "properties": {}}
-      },
-      {
-        "name": "save-settings",
+        "name": "set-timezone",
         "effect": "edit",
         "input_schema": {
           "type": "object",
@@ -128,7 +128,7 @@
             "tz_offset_hours": {
               "type": "number",
               "title": "Timezone Offset (hours from UTC)",
-              "description": "Examples: 1 for UTC+1, -5 for UTC-5, 5.5 for UTC+5:30.",
+              "description": "SolidCraft plugins only receive UTC time. Set e.g. 1 for UTC+1 or -5 for UTC-5.",
               "default": 0,
               "minimum": -12,
               "maximum": 14
@@ -146,17 +146,16 @@
         "layout": {
           "root": 0,
           "nodes": [
-            {"widget": {"group": [1, 2, 3]}},
+            {"widget": {"group": [1, 2, 3, 4]}},
             {"widget": {"toolbar": [
               {"label": "Save…", "icon": null, "entry": "prompt-save"},
-              {"label": "Quick", "icon": null, "entry": "quick-save"},
+              {"label": "Quick Save", "icon": null, "entry": "quick-save"},
               {"label": "Open", "icon": null, "entry": "open-version"}
             ]}},
             {"widget": {"toolbar": [
               {"label": "Edit", "icon": null, "entry": "edit-version"},
               {"label": "Remove", "icon": null, "entry": "remove-version"},
-              {"label": "Refresh", "icon": null, "entry": "refresh"},
-              {"label": "TZ", "icon": null, "entry": "prompt-settings"}
+              {"label": "Refresh", "icon": null, "entry": "refresh"}
             ]}},
             {"widget": {"table": {
               "bind": "/versions",
@@ -167,8 +166,20 @@
                 {"key": "note", "label": "Note", "unit": null}
               ],
               "select": "single",
-              "on_select": null,
+              "on_select": "select-version",
               "on_edit": "open-version"
+            }}},
+            {"widget": {"form": {
+              "bind": "/selected",
+              "fields": [
+                {
+                  "key": "note",
+                  "label": "Full Note",
+                  "kind": "text",
+                  "choices": [],
+                  "on_change": null
+                }
+              ]
             }}}
           ]
         }

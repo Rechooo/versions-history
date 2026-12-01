@@ -1,5 +1,5 @@
 {
-  "entry": "save-settings",
+  "entry": "set-timezone",
   "params": {
     "tz_offset_hours": 1
   },

@@ -1,0 +1,20 @@
+{
+  "entry": "select-version",
+  "params": {
+    "row": "v1"
+  },
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "seeded-versions"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "row": "v1",
+        "note": "Initial block"
+      }
+    }
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "entry": "prompt-settings",
-  "params": {},
-  "expect": {
-    "error": "any"
-  }
-}

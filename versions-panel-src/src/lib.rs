@@ -2,8 +2,8 @@ wit_bindgen::generate!({ path: "wit", world: "panel-plugin" });
 
 use craft::plugin::types::{Datum, FieldFailure, PluginError, Value as Cell};
 use craft::plugin::ui::{
-    self, ButtonSpec, Column, Declarations, DockZone, Layout, Node, PanelSpec, SelectionMode,
-    TableSpec, UiEvent, Widget,
+    self, ButtonSpec, Column, Declarations, DockZone, Field, FieldKind, FormSpec, Layout, Node,
+    PanelSpec, SelectionMode, TableSpec, UiEvent, Widget,
 };
 use craft::plugin::{clock, commands, files, forms, user_storage};
 use serde::{Deserialize, Serialize};
@@ -14,6 +14,7 @@ const GRANT_NAME: &str = "versions";
 const TZ_OFFSET_KEY: &str = "tz_offset_minutes";
 const MAX_NAME_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 500;
+const TABLE_NOTE_PREVIEW_CHARS: usize = 10;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct VersionEntry {
@@ -55,7 +56,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
             "open-panel" => {
                 let product = resolve_product()?;
                 let index = load_index(&product)?;
-                populate_panel(&index)?;
+                populate_panel(&index, None)?;
                 ui::show_panel(PANEL_ID, true)?;
                 Ok(json!({
                     "product": product.display_name,
@@ -67,11 +68,41 @@ impl exports::craft::plugin::entry::Guest for Plugin {
             "refresh" => {
                 let product = resolve_product()?;
                 let index = load_index(&product)?;
-                populate_panel(&index)?;
+                populate_panel(&index, None)?;
                 Ok(json!({
                     "product": product.display_name,
                     "folder": product.folder,
                     "count": visible_count(&index),
+                })
+                .to_string())
+            }
+            "select-version" => {
+                let product = resolve_product()?;
+                let index = load_index(&product)?;
+                let row_id = params["row"]
+                    .as_str()
+                    .or_else(|| params["id"].as_str())
+                    .filter(|s| !s.trim().is_empty());
+                let note_text = row_id
+                    .and_then(|id| index.versions.iter().find(|v| !v.hidden && v.id == id))
+                    .map(|v| {
+                        if v.note.is_empty() {
+                            format!("{}: (no note)", v.name)
+                        } else {
+                            v.note.clone()
+                        }
+                    })
+                    .unwrap_or_else(|| "Select a version to view its full note.".to_string());
+                ui::set_data(
+                    PANEL_ID,
+                    &[Datum {
+                        path: "/selected/note".into(),
+                        value: Cell::Text(note_text.clone()),
+                    }],
+                )?;
+                Ok(json!({
+                    "row": row_id,
+                    "note": note_text,
                 })
                 .to_string())
             }
@@ -134,7 +165,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                     .to_string(),
                 )?;
 
-                populate_panel(&index)?;
+                populate_panel(&index, Some(&found.id))?;
                 ui::show_panel(PANEL_ID, true)?;
 
                 Ok(json!({
@@ -207,7 +238,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                 let updated_note = entry_mut.note.clone();
 
                 save_index(&index)?;
-                populate_panel(&index)?;
+                populate_panel(&index, Some(&updated_id))?;
 
                 Ok(json!({
                     "id": updated_id,
@@ -236,7 +267,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                 entry_mut.hidden = true;
 
                 save_index(&index)?;
-                populate_panel(&index)?;
+                populate_panel(&index, None)?;
 
                 Ok(json!({
                     "removed": row_id,
@@ -244,22 +275,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                 })
                 .to_string())
             }
-            "prompt-settings" => {
-                let offset_mins = read_tz_offset_minutes();
-                let offset_hours = (offset_mins as f64) / 60.0;
-                forms::open(
-                    "save-settings",
-                    &json!({
-                        "tz_offset_hours": offset_hours,
-                    })
-                    .to_string(),
-                )?;
-                Ok(json!({
-                    "tz_offset_hours": offset_hours,
-                })
-                .to_string())
-            }
-            "save-settings" => {
+            "set-timezone" => {
                 if is_preview()? {
                     return Ok(json!({"preview": true}).to_string());
                 }
@@ -277,7 +293,7 @@ impl exports::craft::plugin::entry::Guest for Plugin {
 
                 let product = resolve_product()?;
                 let index = load_index(&product)?;
-                populate_panel(&index)?;
+                populate_panel(&index, None)?;
 
                 Ok(json!({
                     "tz_offset_hours": (minutes as f64) / 60.0,
@@ -311,17 +327,27 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
                 column("note", "Note"),
             ],
             select: SelectionMode::Single,
-            on_select: None,
+            on_select: Some("select-version".into()),
             on_edit: Some("open-version".into()),
+        };
+        let detail_form = FormSpec {
+            bind: "/selected".into(),
+            fields: vec![Field {
+                key: "note".into(),
+                label: "Full Note".into(),
+                kind: FieldKind::Text,
+                choices: vec![],
+                on_change: None,
+            }],
         };
         let nodes = vec![
             Node {
-                widget: Widget::Group(vec![1, 2, 3]),
+                widget: Widget::Group(vec![1, 2, 3, 4]),
             },
             Node {
                 widget: Widget::Toolbar(vec![
                     button("Save…", "prompt-save"),
-                    button("Quick", "quick-save"),
+                    button("Quick Save", "quick-save"),
                     button("Open", "open-version"),
                 ]),
             },
@@ -330,11 +356,13 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
                     button("Edit", "edit-version"),
                     button("Remove", "remove-version"),
                     button("Refresh", "refresh"),
-                    button("TZ", "prompt-settings"),
                 ]),
             },
             Node {
                 widget: Widget::Table(table),
+            },
+            Node {
+                widget: Widget::Form(detail_form),
             },
         ];
         let panel = PanelSpec {
@@ -421,7 +449,7 @@ fn do_save_version(raw_name: &str, raw_note: &str) -> Result<String, PluginError
     index.next_version = version_number + 1;
 
     save_index(&index)?;
-    populate_panel(&index)?;
+    populate_panel(&index, Some(&id))?;
     ui::show_panel(PANEL_ID, true)?;
 
     Ok(json!({
@@ -751,15 +779,40 @@ fn save_index(index: &VersionIndex) -> Result<(), PluginError> {
     Ok(())
 }
 
-fn populate_panel(index: &VersionIndex) -> Result<(), PluginError> {
+fn truncate_preview(text: &str, max_chars: usize) -> String {
+    let mut iter = text.chars();
+    let head: String = iter.by_ref().take(max_chars).collect();
+    if iter.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
+}
+
+fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(), PluginError> {
     let tz_mins = read_tz_offset_minutes();
-    let mut cells = Vec::with_capacity(index.versions.len() * 4);
+    let mut cells = Vec::with_capacity(index.versions.len() * 4 + 1);
+    let mut selected_note: Option<String> = None;
+    let mut latest_note: Option<String> = None;
+
     for (row, v) in index.versions.iter().rev().filter(|v| !v.hidden).enumerate() {
         let display_time = if v.saved_at_unix_s > 0 {
             format_compact_datetime(v.saved_at_unix_s, tz_mins)
         } else {
             v.saved_at.clone()
         };
+        let note_preview = truncate_preview(&v.note, TABLE_NOTE_PREVIEW_CHARS);
+        let full_note = if v.note.is_empty() {
+            format!("{}: (no note)", v.name)
+        } else {
+            v.note.clone()
+        };
+        if row == 0 {
+            latest_note = Some(full_note.clone());
+        }
+        if selected_id == Some(v.id.as_str()) {
+            selected_note = Some(full_note);
+        }
         let cell = |key: &str, text: &str| Datum {
             path: format!("/versions/{row}/{key}"),
             value: Cell::Text(text.to_string()),
@@ -767,8 +820,17 @@ fn populate_panel(index: &VersionIndex) -> Result<(), PluginError> {
         cells.push(cell("id", &v.id));
         cells.push(cell("name", &v.name));
         cells.push(cell("saved_at", &display_time));
-        cells.push(cell("note", &v.note));
+        cells.push(cell("note", &note_preview));
     }
+
+    let detail_text = selected_note
+        .or(latest_note)
+        .unwrap_or_else(|| "Select a version to view its full note.".to_string());
+    cells.push(Datum {
+        path: "/selected/note".into(),
+        value: Cell::Text(detail_text),
+    });
+
     ui::clear_data(PANEL_ID)?;
     ui::set_data(PANEL_ID, &cells)
 }
