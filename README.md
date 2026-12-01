@@ -1,3 +1,4 @@
+
 # Version History for SolidCraft
 
 A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/tangency-labs/solidcraft) that lets you save, label, annotate, and reopen standalone `.sc` design snapshots without ever risking or dirtying your active design.
@@ -16,7 +17,7 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
   - Automatic `.bak` backup and corruption recovery for the version index.
   - Zero lock-in: every snapshot is a normal standalone `.sc` file you can open directly with **File › Open**.
 - **Optional timezone offset** — SolidCraft's WASM sandbox only exposes UTC time, so an optional `set-timezone` command is available in the **Plugins** menu if you want local clock display (e.g. `1` for UTC+1, `-5` for UTC-5).
-
+<img width="1845" height="1339" alt="Screenshot 2026-12-01 141315" src="https://github.com/user-attachments/assets/d877bb27-b49f-4cb7-9819-9a8a4a7715b1" />
 ## Installation
 
 1. Download **`versions-panel.zip`** from the [latest release](https://github.com/Rechooo/versions-history/releases/latest).
