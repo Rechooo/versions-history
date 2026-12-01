@@ -324,6 +324,7 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
                     button("Save", "prompt-save"),
                     button("Open", "open-version"),
                     button("Edit", "edit-version"),
+                    button("Sync", "refresh"),
                 ]),
             },
             Node {

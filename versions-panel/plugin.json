@@ -1,10 +1,10 @@
 {
   "id": "versions-panel",
   "name": "Version History",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Save, edit, and open named design snapshots with timestamps and notes in a native Versions panel.",
   "updates": {"github": "Rechooo/versions-history"},
-  "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
+  "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "user-storage@0.1"],
   "runtime": {
     "module": "versions-panel.wasm",
     "commands": ["doc.info", "document.inspect", "file.save", "doc.open", "plugin.preview"],
@@ -13,9 +13,6 @@
       "files": [{"name": "versions", "read": true, "write": true}],
       "clock": true
     },
-    "listeners": [
-      {"entry": "refresh", "on": ["design.changed"]}
-    ],
     "entries": [
       {
         "name": "open-panel",
@@ -141,7 +138,8 @@
             {"widget": {"toolbar": [
               {"label": "Save", "icon": null, "entry": "prompt-save"},
               {"label": "Open", "icon": null, "entry": "open-version"},
-              {"label": "Edit", "icon": null, "entry": "edit-version"}
+              {"label": "Edit", "icon": null, "entry": "edit-version"},
+              {"label": "Sync", "icon": null, "entry": "refresh"}
             ]}},
             {"widget": {"split": {"vertical": true, "first": 3, "second": 4}}},
             {"widget": {"table": {

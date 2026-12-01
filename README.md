@@ -4,7 +4,7 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 
 ## Features
 
-- **Clean, native docked panel** (`Version History · Versions`) — docks on the left, right, or bottom using SolidCraft's own theme and controls, with a single uncluttered 3-button toolbar (`Save`, `Open`, `Edit`).
+- **Clean, native docked panel** (`Version History · Versions`) — docks on the left, right, or bottom using SolidCraft's own theme and controls, with a single uncluttered 4-button toolbar (`Save`, `Open`, `Edit`, `Sync`).
 - **Spacious 2-column version list** (`Version` | `Saved`) — plenty of room for full version names, with a subtle `•` indicator on versions that have a note.
 - **Pinned split-pane Note viewer** — sits right under the toolbar above the scrolling version list so it never gets pushed off-screen even with hundreds of versions, and word-wraps long notes cleanly with zero horizontal cutoff.
 - **Auto-naming & optional notes** — click **Save** with an optional custom name and note, or leave Name blank to auto-name `<DesignName> v1`, `v2`, `v3`, … (`quick-save` is also available in the Plugins menu for 1-click saves).
@@ -31,9 +31,10 @@ A native, docked **Versions** panel plugin for [SolidCraft](https://github.com/t
 | **Save** | Save a snapshot with an optional custom name and note (leave blank for `v1, v2, v3…`) |
 | **Open** | Open the selected version read-only in a new tab (or double-click any row) |
 | **Edit** | Rename, edit the full note, or soft-remove the selected version from the list |
+| **Sync** | Reload the version list for the active design (e.g. after switching tabs) |
 | **Click a row** | Displays that version's full wrapped note in the pinned Note pane above the list |
 
-Additional commands in the **Plugins** menu: `quick-save`, `refresh`, `set-timezone`.
+Additional commands in the **Plugins** menu: `quick-save`, `set-timezone`.
 
 ## Building from Source
 
