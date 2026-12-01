@@ -1,0 +1,11 @@
+{
+  "entry": "open-panel",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 0
+      }
+    }
+  }
+}

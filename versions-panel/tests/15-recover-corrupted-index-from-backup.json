@@ -1,0 +1,17 @@
+{
+  "entry": "refresh",
+  "params": {},
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "corrupted-with-backup"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 1
+      }
+    }
+  }
+}

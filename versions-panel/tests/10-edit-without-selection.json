@@ -1,0 +1,8 @@
+{
+  "entry": "edit-version",
+  "params": {},
+  "expect": {
+    "error": "invalid_input",
+    "message": "Select a saved version"
+  }
+}

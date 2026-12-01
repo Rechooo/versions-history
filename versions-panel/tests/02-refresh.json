@@ -1,0 +1,11 @@
+{
+  "entry": "refresh",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 0
+      }
+    }
+  }
+}

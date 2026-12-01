@@ -1,0 +1,22 @@
+{
+  "entry": "save-version",
+  "params": {
+    "name": "Before fillet pass",
+    "note": "Increased wall thickness to 3mm"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "id": "v1",
+        "version_number": 1,
+        "name": "Before fillet pass",
+        "note": "Increased wall thickness to 3mm",
+        "count": 1
+      }
+    },
+    "files": [
+      "versions/untitled__versions.json",
+      "versions/untitled__versions.json.bak"
+    ]
+  }
+}

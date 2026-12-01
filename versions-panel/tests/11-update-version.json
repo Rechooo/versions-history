@@ -1,0 +1,26 @@
+{
+  "entry": "update-version",
+  "params": {
+    "id": "v1",
+    "name": "Pre-print final",
+    "note": "Checked tolerances"
+  },
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "seeded-versions"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "id": "v1",
+        "name": "Pre-print final",
+        "note": "Checked tolerances"
+      }
+    },
+    "files": [
+      "versions/untitled__versions.json"
+    ]
+  }
+}

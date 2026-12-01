@@ -1,0 +1,19 @@
+{
+  "entry": "save-version",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "id": "v1",
+        "version_number": 1,
+        "name": "Untitled v1",
+        "note": "",
+        "count": 1
+      }
+    },
+    "files": [
+      "versions/untitled__versions.json",
+      "versions/untitled__versions.json.bak"
+    ]
+  }
+}

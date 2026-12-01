@@ -1,0 +1,22 @@
+{
+  "entry": "open-version",
+  "params": {
+    "row": "v1"
+  },
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "seeded-versions"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "opened": true,
+        "id": "v1",
+        "name": "Untitled v1",
+        "file": "untitled__v001.sc"
+      }
+    }
+  }
+}

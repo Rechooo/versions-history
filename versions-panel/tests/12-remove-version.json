@@ -1,0 +1,23 @@
+{
+  "entry": "remove-version",
+  "params": {
+    "row": "v1"
+  },
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "seeded-versions"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "removed": "v1",
+        "count": 0
+      }
+    },
+    "files": [
+      "versions/untitled__versions.json"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "product_name": "Untitled",
+  "folder": "untitled",
+  "next_version": 2,
+  "versions": [
+    {
+      "id": "v1",
+      "version_number": 1,
+      "name": "Recovered v1",
+      "note": "From backup",
+      "saved_at_unix_s": 1796110000,
+      "saved_at": "2026-12-01 07:26",
+      "file": "untitled__v001.sc"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "entry": "save-version",
+  "params": {},
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "corrupted-no-backup"}
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Corrupted versions index"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "entry": "prompt-save",
+  "params": {},
+  "expect": {
+    "error": "any"
+  }
+}

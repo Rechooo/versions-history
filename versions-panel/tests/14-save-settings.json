@@ -1,0 +1,14 @@
+{
+  "entry": "save-settings",
+  "params": {
+    "tz_offset_hours": 1
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "tz_offset_hours": 1,
+        "tz_offset_minutes": 60
+      }
+    }
+  }
+}

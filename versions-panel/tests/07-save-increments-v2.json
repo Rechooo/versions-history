@@ -1,0 +1,25 @@
+{
+  "entry": "save-version",
+  "params": {},
+  "grants": {
+    "command_groups": ["file", "doc"],
+    "folders": [
+      {"name": "versions", "read": true, "write": true, "from": "seeded-versions"}
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "id": "v2",
+        "version_number": 2,
+        "name": "Untitled v2",
+        "note": "",
+        "count": 2
+      }
+    },
+    "files": [
+      "versions/untitled__versions.json",
+      "versions/untitled__versions.json.bak"
+    ]
+  }
+}

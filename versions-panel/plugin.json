@@ -1,0 +1,184 @@
+{
+  "id": "versions-panel",
+  "name": "Versions",
+  "version": "0.3.0",
+  "description": "Save, edit, and open named design snapshots with local timestamps and notes in a native Versions panel.",
+  "updates": {"github": "Rechooo/versions-history"},
+  "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
+  "runtime": {
+    "module": "versions-panel.wasm",
+    "commands": ["doc.info", "document.inspect", "file.save", "doc.open", "plugin.preview"],
+    "permissions": {
+      "command_groups": ["file", "doc"],
+      "files": [{"name": "versions", "read": true, "write": true}],
+      "clock": true
+    },
+    "listeners": [
+      {"entry": "refresh", "on": ["design.changed"]}
+    ],
+    "entries": [
+      {
+        "name": "open-panel",
+        "effect": "read",
+        "input_schema": {"type": "object", "properties": {}},
+        "slots": [{"kind": "ribbon", "name": "Plugins"}]
+      },
+      {
+        "name": "refresh",
+        "effect": "read",
+        "input_schema": {"type": "object", "additionalProperties": true, "properties": {}}
+      },
+      {
+        "name": "prompt-save",
+        "effect": "read",
+        "input_schema": {"type": "object", "properties": {}}
+      },
+      {
+        "name": "quick-save",
+        "effect": "edit",
+        "input_schema": {"type": "object", "properties": {}}
+      },
+      {
+        "name": "save-version",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Version Name",
+              "description": "Optional. Leave blank to auto-name as <Design> v1, v2, v3…",
+              "default": ""
+            },
+            "note": {
+              "type": "string",
+              "title": "Note",
+              "description": "Optional note about what changed in this snapshot.",
+              "default": ""
+            }
+          }
+        }
+      },
+      {
+        "name": "open-version",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "Version ID",
+              "description": "ID of the saved version to open read-only in a new tab."
+            }
+          }
+        }
+      },
+      {
+        "name": "edit-version",
+        "effect": "read",
+        "input_schema": {"type": "object", "additionalProperties": true, "properties": {}}
+      },
+      {
+        "name": "update-version",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Version Name",
+              "description": "Leave blank to reset to <Design> vN."
+            },
+            "note": {
+              "type": "string",
+              "title": "Note",
+              "description": "Note for this snapshot."
+            }
+          }
+        }
+      },
+      {
+        "name": "remove-version",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "Version ID",
+              "description": "ID of the version to remove from the list (the .sc file stays on disk)."
+            }
+          }
+        }
+      },
+      {
+        "name": "prompt-settings",
+        "effect": "read",
+        "input_schema": {"type": "object", "properties": {}}
+      },
+      {
+        "name": "save-settings",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "tz_offset_hours": {
+              "type": "number",
+              "title": "Timezone Offset (hours from UTC)",
+              "description": "Examples: 1 for UTC+1, -5 for UTC-5, 5.5 for UTC+5:30.",
+              "default": 0,
+              "minimum": -12,
+              "maximum": 14
+            }
+          }
+        }
+      }
+    ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [{
+        "id": "versions",
+        "title": "Versions",
+        "zones": ["right", "left", "bottom"],
+        "layout": {
+          "root": 0,
+          "nodes": [
+            {"widget": {"group": [1, 2, 3]}},
+            {"widget": {"toolbar": [
+              {"label": "Save…", "icon": null, "entry": "prompt-save"},
+              {"label": "Quick", "icon": null, "entry": "quick-save"},
+              {"label": "Open", "icon": null, "entry": "open-version"}
+            ]}},
+            {"widget": {"toolbar": [
+              {"label": "Edit", "icon": null, "entry": "edit-version"},
+              {"label": "Remove", "icon": null, "entry": "remove-version"},
+              {"label": "Refresh", "icon": null, "entry": "refresh"},
+              {"label": "TZ", "icon": null, "entry": "prompt-settings"}
+            ]}},
+            {"widget": {"table": {
+              "bind": "/versions",
+              "row_id": "id",
+              "columns": [
+                {"key": "name", "label": "Version", "unit": null},
+                {"key": "saved_at", "label": "Saved", "unit": null},
+                {"key": "note", "label": "Note", "unit": null}
+              ],
+              "select": "single",
+              "on_select": null,
+              "on_edit": "open-version"
+            }}}
+          ]
+        }
+      }],
+      "workspaces": []
+    },
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  }
+}
