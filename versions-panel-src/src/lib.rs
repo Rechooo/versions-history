@@ -14,7 +14,8 @@ const GRANT_NAME: &str = "versions";
 const TZ_OFFSET_KEY: &str = "tz_offset_minutes";
 const MAX_NAME_CHARS: usize = 120;
 const MAX_NOTE_CHARS: usize = 500;
-const NOTE_WRAP_WIDTH: usize = 34;
+const NOTE_WRAP_WIDTH: usize = 26;
+const MAX_NOTE_LINES: usize = 24;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct VersionEntry {
@@ -85,13 +86,13 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                     .filter(|s| !s.trim().is_empty());
                 let selected = row_id
                     .and_then(|id| index.versions.iter().find(|v| !v.hidden && v.id == id));
-                let note_text = selected
-                    .map(|v| v.note.clone())
-                    .unwrap_or_default();
+                let note_text = selected.map(|v| v.note.clone()).unwrap_or_default();
 
-                // Re-render panel data with the selected version's wrapped note lines
-                // so stale lines from a previous longer note are always cleared cleanly.
-                populate_panel(&index, row_id)?;
+                // Update ONLY /note_lines via set_data (NEVER clear_data!) so SolidCraft's
+                // table row selection stays intact for Open and Edit buttons.
+                let mut cells = Vec::with_capacity(MAX_NOTE_LINES * 2);
+                push_note_line_cells(&mut cells, selected, true);
+                ui::set_data(PANEL_ID, &cells)?;
 
                 Ok(json!({
                     "row": row_id,
@@ -805,9 +806,45 @@ fn wrap_lines(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
+fn push_note_line_cells(
+    cells: &mut Vec<Datum>,
+    entry: Option<&VersionEntry>,
+    clear_trailing: bool,
+) {
+    let note_lines: Vec<String> = match entry {
+        Some(v) if !v.note.is_empty() => wrap_lines(&v.note, NOTE_WRAP_WIDTH),
+        Some(_) => vec!["No note yet.".to_string()],
+        None => vec!["Click Save to create v1.".to_string()],
+    };
+
+    for (i, line) in note_lines.iter().take(MAX_NOTE_LINES).enumerate() {
+        cells.push(Datum {
+            path: format!("/note_lines/{i}/id"),
+            value: Cell::Text(format!("n{i}")),
+        });
+        cells.push(Datum {
+            path: format!("/note_lines/{i}/text"),
+            value: Cell::Text(line.clone()),
+        });
+    }
+
+    if clear_trailing {
+        for i in note_lines.len()..MAX_NOTE_LINES {
+            cells.push(Datum {
+                path: format!("/note_lines/{i}/id"),
+                value: Cell::None,
+            });
+            cells.push(Datum {
+                path: format!("/note_lines/{i}/text"),
+                value: Cell::None,
+            });
+        }
+    }
+}
+
 fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(), PluginError> {
     let tz_mins = read_tz_offset_minutes();
-    let mut cells = Vec::with_capacity(index.versions.len() * 3 + 12);
+    let mut cells = Vec::with_capacity(index.versions.len() * 3 + MAX_NOTE_LINES * 2);
     let mut selected_entry: Option<&VersionEntry> = None;
     let mut latest_entry: Option<&VersionEntry> = None;
 
@@ -837,26 +874,7 @@ fn populate_panel(index: &VersionIndex, selected_id: Option<&str>) -> Result<(),
         cells.push(cell("saved_at", &display_time));
     }
 
-    let note_lines: Vec<String> = match selected_entry.or(latest_entry) {
-        Some(v) if !v.note.is_empty() => {
-            let mut out = vec![format!("[{}]", v.name)];
-            out.extend(wrap_lines(&v.note, NOTE_WRAP_WIDTH));
-            out
-        }
-        Some(v) => vec![format!("[{}] No note — click Edit to add one.", v.name)],
-        None => vec!["Click Save to create v1.".to_string()],
-    };
-
-    for (i, line) in note_lines.iter().enumerate() {
-        cells.push(Datum {
-            path: format!("/note_lines/{i}/id"),
-            value: Cell::Text(format!("n{i}")),
-        });
-        cells.push(Datum {
-            path: format!("/note_lines/{i}/text"),
-            value: Cell::Text(line.clone()),
-        });
-    }
+    push_note_line_cells(&mut cells, selected_entry.or(latest_entry), false);
 
     ui::clear_data(PANEL_ID)?;
     ui::set_data(PANEL_ID, &cells)

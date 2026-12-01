@@ -1,7 +1,7 @@
 {
   "id": "versions-panel",
   "name": "Version History",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Save, edit, and open named design snapshots with timestamps and notes in a native Versions panel.",
   "updates": {"github": "Rechooo/versions-history"},
   "capabilities": ["commands@0.2", "ui@0.1", "forms@0.1", "design@0.1", "user-storage@0.1"],
